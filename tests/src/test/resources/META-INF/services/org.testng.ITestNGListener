@@ -1,0 +1,3 @@
+io.juiceshop.qa.core.listeners.SuiteListener
+io.juiceshop.qa.core.listeners.TestListener
+io.juiceshop.qa.core.listeners.RetryTransformer
