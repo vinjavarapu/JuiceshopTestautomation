@@ -6,6 +6,8 @@ built on **Java 25**, **Selenium 4.55**, **TestNG 7.12** and **Allure 3.2**.
 Verified end to end: **10/10 tests passing** across smoke, regression, API and hybrid suites,
 running in parallel against a live Juice Shop instance.
 
+New to the framework? Work through **[docs/LEARNING-PATH.md](docs/LEARNING-PATH.md)** — a phased 24-month plan that uses this repository as the practice ground ([PDF](docs/LEARNING-PATH.pdf)).
+
 ---
 
 ## Contents
