@@ -3,12 +3,16 @@ package io.juiceshop.qa.pages;
 import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.JavascriptExecutor;
+import io.juiceshop.qa.pages.api.JuiceShopApi;
 
 /** Contact/feedback form page. */
 public class ContactPage extends BaseShopPage {
 
     private static final By COMMENT_FIELD = By.cssSelector("textarea");
-    private static final By SUBMIT_BUTTON = By.cssSelector("button[type='submit']");
+    private static final By RATING_FIELD = By.cssSelector("#rating");
+    private static final By CAPTCHA_FIELD = By.cssSelector("#captchaControl");
+    private static final By SUBMIT_BUTTON = By.cssSelector("#submitButton");
     private static final By SUCCESS_MESSAGE = By.cssSelector("[class*='success'], mat-snack-bar");
     private static final By ERROR_MESSAGE = By.cssSelector("[class*='error']");
 
@@ -30,8 +34,30 @@ public class ContactPage extends BaseShopPage {
     @Step("Submit feedback: '{comment}'")
     public ContactPage submitFeedback(String comment) {
         type(COMMENT_FIELD, comment);
+        if (comment.isBlank()) {
+            return this;
+        }
+        if (isVisible(RATING_FIELD)) {
+            ((JavascriptExecutor) driver).executeScript(
+                    "arguments[0].value=3; arguments[0].dispatchEvent(new Event('input',{bubbles:true}));"
+                            + "arguments[0].dispatchEvent(new Event('change',{bubbles:true}));",
+                    driver.findElement(RATING_FIELD));
+        }
+        try {
+            var captcha = new JuiceShopApi().getCaptcha();
+            String answer = String.valueOf(captcha.jsonPath().getInt("answer"));
+            if (isVisible(CAPTCHA_FIELD)) {
+                type(CAPTCHA_FIELD, answer);
+            }
+        } catch (RuntimeException ignored) {
+            log.debug("Unable to obtain feedback CAPTCHA");
+        }
         click(SUBMIT_BUTTON);
         return this;
+    }
+
+    public boolean canSubmit() {
+        return isVisible(SUBMIT_BUTTON) && visible(SUBMIT_BUTTON).isEnabled();
     }
 
     public boolean hasSuccessMessage() {

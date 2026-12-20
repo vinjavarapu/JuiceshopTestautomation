@@ -43,4 +43,18 @@ public class RegisterPage extends BaseShopPage {
         visible(SECURITY_QUESTION_OPTION).click();
         return this;
     }
+
+    public boolean canSubmit() {
+        return isVisible(REGISTER_BUTTON) && visible(REGISTER_BUTTON).isEnabled();
+    }
+
+    @Step("Fill registration form for {email}")
+    public RegisterPage fill(String email, String password, String securityAnswer) {
+        type(EMAIL, email);
+        type(PASSWORD, password);
+        type(REPEAT_PASSWORD, password);
+        selectFirstSecurityQuestion();
+        type(SECURITY_ANSWER, securityAnswer);
+        return this;
+    }
 }

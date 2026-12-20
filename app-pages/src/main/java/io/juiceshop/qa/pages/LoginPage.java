@@ -80,6 +80,10 @@ public class LoginPage extends BaseShopPage {
         return isVisible(LOGIN_ERROR);
     }
 
+    public boolean canSubmit() {
+        return isVisible(LOGIN_BUTTON) && visible(LOGIN_BUTTON).isEnabled();
+    }
+
     @Step("Attempt login (without waiting)")
     public LoginPage attemptLogin(String email, String password) {
         type(EMAIL, email);
