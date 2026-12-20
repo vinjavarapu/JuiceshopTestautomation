@@ -46,7 +46,9 @@ public class LoginPage extends BaseShopPage {
         click(LOGIN_BUTTON);
         Waits.waitFor(driver, Duration.ofSeconds(15))
                 .until(webDriver -> webDriver.manage().getCookieNamed("token") != null);
-        return new HomePage(driver);
+        HomePage home = new HomePage(driver);
+        home.waitForProducts();
+        return home;
     }
 
     @Step("Log in with invalid credentials as {email}")

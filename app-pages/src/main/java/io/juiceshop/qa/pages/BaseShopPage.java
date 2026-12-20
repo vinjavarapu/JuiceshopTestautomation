@@ -74,6 +74,10 @@ public abstract class BaseShopPage extends BasePage {
 
     public void logout() {
         click(ACCOUNT_MENU_BUTTON);
-        clickIfPresent(By.cssSelector("button[aria-label='Logout']"), Duration.ofSeconds(5));
+        visible(ACCOUNT_MENU_PANEL);
+        click(By.xpath("//button[contains(@aria-label, 'Logout')]"));
+        Waits.waitFor(driver, Duration.ofSeconds(5))
+                .until(webDriver -> webDriver.manage().getCookieNamed("token") == null);
+        driver.get("http://localhost:3000/#/login");
     }
 }
