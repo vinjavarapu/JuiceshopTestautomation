@@ -71,4 +71,9 @@ public abstract class BaseShopPage extends BasePage {
         click(ACCOUNT_MENU_BUTTON);
         return text(ACCOUNT_MENU_PANEL);
     }
+
+    public void logout() {
+        click(ACCOUNT_MENU_BUTTON);
+        clickIfPresent(By.cssSelector("button[aria-label='Logout']"), Duration.ofSeconds(5));
+    }
 }

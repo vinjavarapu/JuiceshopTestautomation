@@ -30,4 +30,35 @@ public class JuiceShopApi extends ApiClient {
                 .extract()
                 .path("authentication.token");
     }
+
+    public Response register(String email, String password, String passwordRepeat) {
+        return post("/rest/user/register", Map.of(
+                "email", email,
+                "password", password,
+                "passwordRepeat", passwordRepeat
+        ));
+    }
+
+    public Response getCaptcha() {
+        return get("/rest/captcha", Map.of());
+    }
+
+    public Response getUserProfile() {
+        return get("/rest/user/profile", Map.of());
+    }
+
+    public Response submitFeedback(String comment, String rating) {
+        return post("/rest/feedback", Map.of(
+                "comment", comment,
+                "rating", rating
+        ));
+    }
+
+    public Response getBasketItems() {
+        return get("/rest/basket", Map.of());
+    }
+
+    public Response logout() {
+        return post("/rest/user/logout", Map.of());
+    }
 }

@@ -73,4 +73,16 @@ public class LoginPage extends BaseShopPage {
         click(NEW_CUSTOMER_LINK);
         return new RegisterPage(driver);
     }
+
+    public boolean hasErrorMessage() {
+        return isVisible(LOGIN_ERROR);
+    }
+
+    @Step("Attempt login (without waiting)")
+    public LoginPage attemptLogin(String email, String password) {
+        type(EMAIL, email);
+        type(PASSWORD, password);
+        click(LOGIN_BUTTON);
+        return this;
+    }
 }

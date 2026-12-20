@@ -10,7 +10,8 @@ import java.util.List;
 public class BasketPage extends BaseShopPage {
 
     private static final By TABLE = By.cssSelector("app-basket mat-table, app-purchase-basket mat-table");
-    private static final By ROWS = By.cssSelector("app-basket mat-row, app-basket .mat-mdc-row");
+    // Get rows excluding headers: mat-row is data row, mat-header-row is header
+    private static final By ROWS = By.cssSelector("app-basket mat-row:not(.mat-mdc-header-row), app-basket cdk-row");
     private static final By PRODUCT_CELLS = By.cssSelector(
             "app-basket mat-cell.cdk-column-product, app-basket .mat-mdc-cell.cdk-column-product");
 
@@ -30,6 +31,14 @@ public class BasketPage extends BaseShopPage {
     public BasketPage awaitLoaded() {
         waitForUrl("/basket");
         visible(TABLE);
+        // Wait for at least one row to be present (or confirm table is truly empty)
+        try {
+            java.time.Duration timeout = java.time.Duration.ofSeconds(5);
+            io.juiceshop.qa.core.wait.Waits.waitFor(driver, timeout)
+                    .until(d -> !elements(ROWS).isEmpty());
+        } catch (org.openqa.selenium.TimeoutException e) {
+            // Table might be empty, which is valid - just log it
+        }
         return this;
     }
 
