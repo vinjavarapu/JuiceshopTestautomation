@@ -60,6 +60,30 @@ public class ContactPage extends BaseShopPage {
         return isVisible(SUBMIT_BUTTON) && visible(SUBMIT_BUTTON).isEnabled();
     }
 
+    @Step("Enter feedback draft")
+    public ContactPage enterDraft(String comment) {
+        type(COMMENT_FIELD, comment);
+        return this;
+    }
+
+    public String draftText() {
+        return visible(COMMENT_FIELD).getAttribute("value");
+    }
+
+    public boolean isDraftStored(String comment) {
+        Object stored = ((JavascriptExecutor) driver).executeScript(
+                "return Object.keys(sessionStorage).concat(Object.keys(localStorage))"
+                        + ".some(key => (sessionStorage.getItem(key) || localStorage.getItem(key) || '')"
+                        + ".includes(arguments[0]))", comment);
+        return Boolean.TRUE.equals(stored);
+    }
+
+    public boolean hasUnsavedChangesWarning() {
+        return elements(By.cssSelector("[role='alert'], mat-dialog-container, .mat-mdc-dialog-container"))
+                .stream().anyMatch(element -> element.isDisplayed()
+                        && element.getText().toLowerCase().contains("unsaved"));
+    }
+
     public boolean hasSuccessMessage() {
         return isVisible(SUCCESS_MESSAGE);
     }

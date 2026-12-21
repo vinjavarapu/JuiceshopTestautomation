@@ -1,6 +1,7 @@
 package io.juiceshop.qa.tests.routing;
 
 import io.juiceshop.qa.core.listener.TestCase;
+import io.juiceshop.qa.core.browser.ConsoleWatcher;
 import io.juiceshop.qa.core.wait.Waits;
 import io.juiceshop.qa.pages.BasketPage;
 import io.juiceshop.qa.pages.ContactPage;
@@ -14,6 +15,7 @@ import io.qameta.allure.SeverityLevel;
 import io.qameta.allure.Story;
 import org.testng.annotations.Test;
 
+import org.openqa.selenium.JavascriptExecutor;
 import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -181,5 +183,31 @@ public class RoutingTest extends BaseTest {
 
         // Should end up on a valid page without crashing
         assertThat(driver().getCurrentUrl()).contains("#/");
+    }
+
+    @Test(groups = "hybrid", description = "URL-encoded characters in route fragments are handled safely")
+    @Story("Encoded route input")
+    @Severity(SeverityLevel.NORMAL)
+    @TestCase("TC-RT-13")
+    public void encodedRouteCharactersDoNotBreakRouting() {
+        new HomePage(driver()).open();
+        ConsoleWatcher watcher = new ConsoleWatcher(driver());
+        ((JavascriptExecutor) driver()).executeScript(
+                "window.location.hash = '#/route%20with%20spaces%26special=chars'");
+        Waits.urlContains(driver(), "#/route%20with%20spaces");
+        assertThat(driver().getPageSource()).isNotBlank();
+        assertThat(watcher.getJsErrors())
+                .noneMatch(error -> error.toLowerCase().contains("decodeuri"));
+    }
+
+    @Test(groups = "hybrid", description = "Hash route and internal page anchor coexist")
+    @Story("Route and anchor resolution")
+    @Severity(SeverityLevel.MINOR)
+    @TestCase("TC-RT-14")
+    public void hashRouteAndAnchorResolveWithoutRedirect() {
+        driver().get("http://localhost:3000/#/contact#feedback");
+        Waits.urlContains(driver(), "#/contact");
+        assertThat(driver().getCurrentUrl()).contains("#/contact").contains("#feedback");
+        assertThat(new ContactPage(driver()).isLoaded()).isTrue();
     }
 }

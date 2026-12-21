@@ -2,6 +2,7 @@ package io.juiceshop.qa.tests.ui;
 
 import io.juiceshop.qa.core.listener.TestCase;
 import io.juiceshop.qa.pages.ContactPage;
+import io.juiceshop.qa.pages.ComplaintPage;
 import io.juiceshop.qa.pages.HomePage;
 import io.juiceshop.qa.pages.SearchResultsPage;
 import io.juiceshop.qa.pages.RegisterPage;
@@ -16,6 +17,9 @@ import org.openqa.selenium.JavascriptExecutor;
 import org.testng.annotations.Test;
 
 import java.util.UUID;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.io.OutputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -82,7 +86,7 @@ public class CoreUiTest extends BaseTest {
     @Severity(SeverityLevel.NORMAL)
     @TestCase("TC-UI-05")
     public void invalidEmailFormatIsRejected() {
-        RegisterPage register = new RegisterPage(driver()).open();
+        new RegisterPage(driver()).open();
         int status = new JuiceShopApi().register(
                 "user@domain", "Str0ng!Passw0rd", "Str0ng!Passw0rd").statusCode();
         assertThat(status).isGreaterThanOrEqualTo(400);
@@ -94,7 +98,7 @@ public class CoreUiTest extends BaseTest {
     @Severity(SeverityLevel.NORMAL)
     @TestCase("TC-UI-06")
     public void duplicateRecordSubmissionIsHandled() {
-        RegisterPage register = new RegisterPage(driver()).open();
+        new RegisterPage(driver()).open();
         int status = new JuiceShopApi().register(
                 "admin@juice-sh.op", "Str0ng!Passw0rd", "Str0ng!Passw0rd").statusCode();
         assertThat(status).isIn(400, 409, 422, 500);
@@ -106,7 +110,7 @@ public class CoreUiTest extends BaseTest {
     @Severity(SeverityLevel.NORMAL)
     @TestCase("TC-UI-07")
     public void passwordBoundaryValuesAreValidated() {
-        RegisterPage register = new RegisterPage(driver()).open();
+        new RegisterPage(driver()).open();
         int status = new JuiceShopApi().register(
                 "qa-" + UUID.randomUUID() + "@example.com", "A", "A").statusCode();
         assertThat(status).isGreaterThanOrEqualTo(400);
@@ -141,5 +145,56 @@ public class CoreUiTest extends BaseTest {
                 .search("zzzz_no_match_9999")
                 .waitForResults();
         assertThat(results.isEmpty()).isTrue();
+    }
+
+    @Test(groups = "ui",
+            description = "Complaint form rejects an unsupported attachment type and oversized file")
+    @Story("File upload validation")
+    @Severity(SeverityLevel.NORMAL)
+    @TestCase("TC-UI-11")
+    public void fileUploadValidationRejectsInvalidAttachments() throws Exception {
+        Path unsupported = Files.createTempFile("qa-script-onerror-" + UUID.randomUUID(), ".txt");
+        Path oversized = Files.createTempFile("oversized-" + UUID.randomUUID(), ".jpg");
+        try {
+            Files.writeString(unsupported, "not an image");
+            try (OutputStream output = Files.newOutputStream(oversized)) {
+                byte[] block = new byte[64 * 1024];
+                for (int i = 0; i < 176; i++) {
+                    output.write(block);
+                }
+            }
+
+            ComplaintPage complaint = new ComplaintPage(driver()).open()
+                    .chooseAttachment(unsupported);
+            assertThat(complaint.hasValidationError() || !complaint.hasSelectedFile())
+                    .as("unsupported attachment type should be rejected")
+                    .isTrue();
+
+            complaint = new ComplaintPage(driver()).open().chooseAttachment(oversized);
+            assertThat(complaint.hasValidationError() || !complaint.hasSelectedFile())
+                    .as("oversized attachment should be rejected")
+                    .isTrue();
+        } finally {
+            Files.deleteIfExists(unsupported);
+            Files.deleteIfExists(oversized);
+        }
+    }
+
+    @Test(groups = {"ui", "known-gap"},
+            description = "Partially entered form is recovered or warned about after refresh")
+    @Story("Form state recovery")
+    @Severity(SeverityLevel.NORMAL)
+    @TestCase("TC-UI-12")
+    public void unsavedFormStateIsRecoveredOrWarned() {
+        String draft = "Unsubmitted draft " + UUID.randomUUID();
+        ContactPage contact = new ContactPage(driver()).open().enterDraft(draft);
+        driver().navigate().refresh();
+        contact = new ContactPage(driver());
+        assertThat(contact.isLoaded()).isTrue();
+        assertThat(contact.draftText().contains(draft)
+                        || contact.isDraftStored(draft)
+                        || contact.hasUnsavedChangesWarning())
+                .as("refresh should preserve the draft or warn before discarding it")
+                .isTrue();
     }
 }

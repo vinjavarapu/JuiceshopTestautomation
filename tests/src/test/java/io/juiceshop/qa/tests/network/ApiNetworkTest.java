@@ -1,5 +1,6 @@
 package io.juiceshop.qa.tests.network;
 
+import io.juiceshop.qa.core.browser.ConsoleWatcher;
 import io.juiceshop.qa.core.listener.TestCase;
 import io.juiceshop.qa.pages.HomePage;
 import io.juiceshop.qa.pages.SearchResultsPage;
@@ -12,9 +13,14 @@ import io.qameta.allure.Severity;
 import io.qameta.allure.SeverityLevel;
 import io.qameta.allure.Story;
 import org.openqa.selenium.chromium.ChromiumDriver;
+import org.openqa.selenium.devtools.NetworkInterceptor;
+import org.openqa.selenium.remote.http.Contents;
+import org.openqa.selenium.remote.http.HttpResponse;
+import org.openqa.selenium.remote.http.Route;
 import org.testng.annotations.Test;
 
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -136,5 +142,64 @@ public class ApiNetworkTest extends BaseTest {
         home.search("apple").waitForResults();
         assertThat(driver().getCurrentUrl()).contains("/search");
         assertThat(new SearchResultsPage(driver()).waitForResults().resultCount()).isGreaterThan(0);
+    }
+
+    @Test(groups = {"network", "known-gap"},
+            description = "Transient 503 response is recoverable on a subsequent request")
+    @Story("Transient server failures")
+    @Severity(SeverityLevel.NORMAL)
+    @TestCase("TC-AP-09")
+    public void transient503CanBeRetried() {
+        HomePage home = new HomePage(driver()).open();
+        AtomicInteger failures = new AtomicInteger();
+        Route route = Route.matching(request -> request.getUri().contains("/rest/products/search"))
+                .to(() -> request -> {
+                    if (failures.getAndIncrement() == 0) {
+                        return new HttpResponse()
+                                .setStatus(503)
+                                .addHeader("Content-Type", "application/json")
+                                .setContent(Contents.utf8String("{\"error\":\"temporarily unavailable\"}"));
+                    }
+                    return NetworkInterceptor.PROCEED_WITH_REQUEST;
+                });
+
+        try (NetworkInterceptor ignored = new NetworkInterceptor(driver(), route)) {
+            home.search("apple");
+            assertThat(driver().getCurrentUrl()).contains("/search");
+            String body = driver().findElement(org.openqa.selenium.By.tagName("body"))
+                    .getText().toLowerCase();
+            boolean retryStateShown = body.contains("retry") || body.contains("temporarily")
+                    || body.contains("unavailable") || body.contains("try again");
+            assertThat(failures.get() > 1 || retryStateShown)
+                    .as("a 503 should trigger an automatic retry or visible retry feedback")
+                    .isTrue();
+
+            new HomePage(driver()).open().search("apple").waitForResults();
+            assertThat(failures.get()).isGreaterThanOrEqualTo(2);
+            assertThat(new SearchResultsPage(driver()).resultCount()).isGreaterThan(0);
+        }
+    }
+
+    @Test(groups = "network",
+            description = "Null API response is handled without an application crash")
+    @Story("Unexpected API payload")
+    @Severity(SeverityLevel.NORMAL)
+    @TestCase("TC-AP-10")
+    public void nullApiResponseDoesNotCrashUi() {
+        HomePage home = new HomePage(driver()).open();
+        ConsoleWatcher watcher = new ConsoleWatcher(driver());
+        Route route = Route.matching(request -> request.getUri().contains("/rest/products/search"))
+                .to(() -> request -> new HttpResponse()
+                        .setStatus(200)
+                        .addHeader("Content-Type", "application/json")
+                        .setContent(Contents.utf8String("null")));
+
+        try (NetworkInterceptor ignored = new NetworkInterceptor(driver(), route)) {
+            home.search("apple");
+            assertThat(driver().getPageSource()).isNotBlank();
+            assertThat(driver().getCurrentUrl()).contains("/search");
+            assertThat(watcher.getJsErrors())
+                    .noneMatch(error -> error.contains("Cannot read properties of undefined"));
+        }
     }
 }

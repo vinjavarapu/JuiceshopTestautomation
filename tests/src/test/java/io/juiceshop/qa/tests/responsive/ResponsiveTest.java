@@ -3,6 +3,7 @@ package io.juiceshop.qa.tests.responsive;
 import io.juiceshop.qa.core.browser.ConsoleWatcher;
 import io.juiceshop.qa.core.browser.Viewports;
 import io.juiceshop.qa.core.listener.TestCase;
+import io.juiceshop.qa.core.wait.Waits;
 import io.juiceshop.qa.pages.HomePage;
 import io.juiceshop.qa.pages.LoginPage;
 import io.juiceshop.qa.tests.BaseTest;
@@ -15,6 +16,7 @@ import org.openqa.selenium.Dimension;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.Keys;
 import org.openqa.selenium.chrome.ChromeDriver;
+import java.time.Duration;
 import org.testng.annotations.Test;
 
 import java.util.Map;
@@ -128,5 +130,39 @@ public class ResponsiveTest extends BaseTest {
                             Map.of("name", "forced-colors", "value", "active"))));
         }
         assertThat(new LoginPage(driver()).open().isLoaded()).isTrue();
+    }
+
+    @Test(groups = "responsive", description = "Dynamic UI changes are exposed through a screen-reader live region")
+    @Story("Screen reader compatibility")
+    @Severity(SeverityLevel.CRITICAL)
+    @TestCase("TC-RS-09")
+    public void dynamicUpdatesAreAnnouncedAccessibly() {
+        HomePage home = new HomePage(driver()).open();
+        int before = home.basketCount();
+        home.addFirstProductToBasket();
+        Waits.waitFor(driver(), Duration.ofSeconds(10))
+                .until(ignored -> home.basketCount() > before);
+        assertThat(home.liveRegionText())
+                .as("dynamic basket feedback should be announced to assistive technology")
+                .isNotBlank();
+    }
+
+    @Test(groups = {"responsive", "known-gap"},
+            description = "Print layout hides account controls and excludes sensitive values")
+    @Story("Print layout and sensitive data")
+    @Severity(SeverityLevel.NORMAL)
+    @TestCase("TC-RS-10")
+    public void printLayoutHidesControlsAndSensitiveData() {
+        String password = io.juiceshop.qa.tests.data.TestData.users().admin().password();
+        new LoginPage(driver()).open()
+                .login(io.juiceshop.qa.tests.data.TestData.users().admin().email(), password);
+        if (driver() instanceof ChromeDriver chrome) {
+            chrome.executeCdpCommand("Emulation.setEmulatedMedia", Map.of("media", "print"));
+        }
+
+        assertThat(new HomePage(driver()).accountControlsHidden())
+                .as("non-essential account controls should be hidden in print layout")
+                .isTrue();
+        assertThat(driver().getPageSource()).doesNotContain(password).doesNotContain("token");
     }
 }

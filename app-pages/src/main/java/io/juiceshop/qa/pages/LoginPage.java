@@ -15,6 +15,8 @@ public class LoginPage extends BaseShopPage {
     private static final By LOGIN_BUTTON = By.cssSelector("#loginButton");
     private static final By NEW_CUSTOMER_LINK = By.cssSelector("#newCustomerLink");
     private static final By LOGIN_ERROR = By.cssSelector(".error, mat-error");
+    private static final By CAPTCHA_CHALLENGE = By.cssSelector(
+            "#captchaControl, input[name='captcha'], .captcha-container, iframe[src*='captcha']");
 
     public LoginPage(WebDriver driver) {
         super(driver);
@@ -82,6 +84,10 @@ public class LoginPage extends BaseShopPage {
 
     public boolean canSubmit() {
         return isVisible(LOGIN_BUTTON) && visible(LOGIN_BUTTON).isEnabled();
+    }
+
+    public boolean hasCaptchaChallenge() {
+        return elements(CAPTCHA_CHALLENGE).stream().anyMatch(WebElement::isDisplayed);
     }
 
     @Step("Attempt login (without waiting)")

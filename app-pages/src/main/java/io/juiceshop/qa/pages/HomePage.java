@@ -3,6 +3,7 @@ package io.juiceshop.qa.pages;
 import io.juiceshop.qa.pages.components.ProductCard;
 import io.qameta.allure.Step;
 import org.openqa.selenium.Keys;
+import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 
 import java.util.List;
@@ -67,5 +68,19 @@ public class HomePage extends BaseShopPage {
 
     public String loggedInUser() {
         return accountMenuText();
+    }
+
+    public String liveRegionText() {
+        return driver.findElements(By.cssSelector("[aria-live]")).stream()
+                .filter(org.openqa.selenium.WebElement::isDisplayed)
+                .map(org.openqa.selenium.WebElement::getText)
+                .filter(text -> !text.isBlank())
+                .findFirst()
+                .orElse("");
+    }
+
+    public boolean accountControlsHidden() {
+        return driver.findElements(ACCOUNT_MENU_BUTTON).stream()
+                .noneMatch(org.openqa.selenium.WebElement::isDisplayed);
     }
 }

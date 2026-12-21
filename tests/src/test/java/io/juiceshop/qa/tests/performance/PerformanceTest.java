@@ -11,7 +11,19 @@ import io.qameta.allure.Severity;
 import io.qameta.allure.SeverityLevel;
 import io.qameta.allure.Story;
 import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.devtools.NetworkInterceptor;
+import org.openqa.selenium.remote.http.Contents;
+import org.openqa.selenium.remote.http.HttpResponse;
+import org.openqa.selenium.remote.http.Route;
 import org.testng.annotations.Test;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -73,5 +85,65 @@ public class PerformanceTest extends BaseTest {
         }
         driver().switchTo().window(mainWindow);
         assertThat(new HomePage(driver()).open().isLoaded()).isTrue();
+    }
+
+    @Test(groups = "performance", description = "Large product lists keep the rendered DOM bounded")
+    @Story("List virtualization")
+    @Severity(SeverityLevel.NORMAL)
+    @TestCase("TC-PF-05")
+    public void largeProductListKeepsDomBounded() throws Exception {
+        List<Map<String, Object>> products = new ArrayList<>();
+        for (int id = 1; id <= 1000; id++) {
+            Map<String, Object> product = new HashMap<>();
+            product.put("id", id);
+            product.put("name", "QA Product " + id);
+            product.put("description", "Synthetic virtualization fixture");
+            product.put("price", 1.0);
+            product.put("deluxePrice", 1.0);
+            product.put("image", "apple_juice.jpg");
+            product.put("alternateImages", List.of());
+            products.add(product);
+        }
+        String responseBody = new ObjectMapper().writeValueAsString(
+                Map.of("status", "success", "data", products));
+        AtomicInteger intercepted = new AtomicInteger();
+        Route route = Route.matching(request -> request.getUri().contains("/api/Products")
+                        || request.getUri().contains("/rest/products/search"))
+                .to(() -> request -> {
+                    intercepted.incrementAndGet();
+                    return new HttpResponse()
+                            .setStatus(200)
+                            .addHeader("Content-Type", "application/json")
+                            .setContent(Contents.utf8String(responseBody));
+                });
+
+        try (NetworkInterceptor ignored = new NetworkInterceptor(driver(), route)) {
+            HomePage home = new HomePage(driver()).open();
+            int renderedCount = home.productCount();
+            assertThat(intercepted.get()).isPositive();
+            assertThat(renderedCount)
+                    .as("the UI should not render all 1,000 products at once")
+                    .isBetween(1, 999);
+
+            ((JavascriptExecutor) driver()).executeScript(
+                    "window.scrollTo(0, document.body.scrollHeight);");
+            assertThat(new HomePage(driver()).productCount()).isLessThan(1000);
+        }
+    }
+
+    @Test(groups = "performance", description = "Unhandled promise rejection is logged without blanking the SPA")
+    @Story("Global rejection handling")
+    @Severity(SeverityLevel.CRITICAL)
+    @TestCase("TC-PF-06")
+    public void unhandledRejectionDoesNotBlankApplication() {
+        HomePage home = new HomePage(driver()).open();
+        Object browserTurnCompleted = ((JavascriptExecutor) driver()).executeAsyncScript(
+                "const done = arguments[arguments.length - 1];"
+                        + "Promise.reject(new Error('synthetic QA rejection'));"
+                        + "setTimeout(() => done(true), 100);");
+        assertThat(browserTurnCompleted).isEqualTo(true);
+        assertThat(home.isLoaded())
+                .as("the SPA remains usable after an unhandled rejection")
+                .isTrue();
     }
 }

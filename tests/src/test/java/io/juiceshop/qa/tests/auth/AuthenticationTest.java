@@ -167,4 +167,59 @@ public class AuthenticationTest extends BaseTest {
         HomePage home = login.login(TestData.users().admin().email(), TestData.users().admin().password());
         assertThat(home.isLoaded()).isTrue();
     }
+
+    @Test(groups = {"auth", "known-gap"},
+            description = "Repeated failed logins trigger account lockout or rate limiting")
+    @Story("Account lockout")
+    @Severity(SeverityLevel.CRITICAL)
+    @TestCase("TC-AU-10")
+    public void repeatedFailedLoginsAreRateLimited() {
+        LoginPage login = new LoginPage(driver()).open();
+        for (int attempt = 0; attempt < 5; attempt++) {
+            login.loginExpectingFailure(TestData.users().admin().email(), "incorrect-password");
+        }
+
+        assertThat(login.errorMessage())
+                .as("failed login should not disclose whether the user exists")
+                .containsIgnoringCase("invalid");
+        assertThat(login.hasCaptchaChallenge()
+                        || login.errorMessage().toLowerCase().contains("locked")
+                        || login.errorMessage().toLowerCase().contains("temporarily"))
+                .as("repeated failures should trigger a lockout or CAPTCHA challenge")
+                .isTrue();
+    }
+
+    @Test(groups = {"auth", "known-gap"},
+            description = "Expired session is cleared and user is returned to login")
+    @Story("Session timeout")
+    @Severity(SeverityLevel.CRITICAL)
+    @TestCase("TC-AU-11")
+    public void expiredSessionRequiresLoginAgain() {
+        new LoginPage(driver()).open()
+                .login(TestData.users().admin().email(), TestData.users().admin().password());
+        BrowserStorage storage = new BrowserStorage(driver());
+        String token = storage.getLocalStorage("token");
+        assertThat(token).isNotBlank();
+
+        String[] parts = token.split("\\.");
+        assertThat(parts).hasSize(3);
+        java.util.Base64.Decoder decoder = java.util.Base64.getUrlDecoder();
+        String payload = new String(decoder.decode(parts[1]), java.nio.charset.StandardCharsets.UTF_8);
+        String expiredPayload = payload.replaceAll("\"exp\"\\s*:\\s*\\d+", "\"exp\":1");
+        assertThat(expiredPayload)
+                .as("session token must have an expiry claim before timeout can be simulated")
+                .isNotEqualTo(payload);
+        String expiredToken = parts[0] + "."
+                + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(
+                        expiredPayload.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                + "." + parts[2];
+        storage.setLocalStorage("token", expiredToken);
+
+        driver().navigate().refresh();
+        driver().get("http://localhost:3000/#/order-history");
+        assertThat(driver().getPageSource()).isNotBlank();
+        assertThat(new BrowserStorage(driver()).getLocalStorage("token"))
+                .as("expired authentication should not remain in storage")
+                .isNull();
+    }
 }

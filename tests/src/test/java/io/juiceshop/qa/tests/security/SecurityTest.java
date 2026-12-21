@@ -1,6 +1,7 @@
 package io.juiceshop.qa.tests.security;
 
 import io.juiceshop.qa.core.browser.BrowserStorage;
+import io.juiceshop.qa.core.config.ConfigManager;
 import io.juiceshop.qa.core.listener.TestCase;
 import io.juiceshop.qa.pages.HomePage;
 import io.juiceshop.qa.pages.LoginPage;
@@ -13,6 +14,9 @@ import io.qameta.allure.Severity;
 import io.qameta.allure.SeverityLevel;
 import io.qameta.allure.Story;
 import org.testng.annotations.Test;
+import org.openqa.selenium.JavascriptExecutor;
+
+import static io.restassured.RestAssured.given;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -131,5 +135,55 @@ public class SecurityTest extends BaseTest {
         // A secure app would reject the unauthorized attempt
         String url = driver().getCurrentUrl();
         assertThat(url).contains("#");
+    }
+
+    @Test(groups = {"security", "known-vulnerable"},
+            description = "Cross-origin logout request is rejected without a CSRF token")
+    @Story("CSRF protection")
+    @Severity(SeverityLevel.CRITICAL)
+    @TestCase("TC-SC-07")
+    public void crossSiteLogoutRequestIsRejected() {
+        LoginPage login = new LoginPage(driver()).open();
+        login.login(TestData.users().admin().email(), TestData.users().admin().password());
+        String token = new BrowserStorage(driver()).getLocalStorage("token");
+        assertThat(token).isNotBlank();
+
+        int status = given()
+                .header("Origin", "https://attacker.example")
+                .header("Cookie", "token=" + token)
+                .contentType("application/json")
+                .body(java.util.Map.of())
+                .post(ConfigManager.apiBaseUri() + "/rest/user/logout")
+                .statusCode();
+        assertThat(status)
+                .as("state-changing cross-origin request should be rejected")
+                .isEqualTo(403);
+        assertThat(new HomePage(driver()).isLoggedIn())
+                .as("rejected cross-origin request must not end the authenticated session")
+                .isTrue();
+    }
+
+    @Test(groups = {"security", "known-vulnerable"},
+            description = "Inline script blocked by CSP raises a policy violation")
+    @Story("Content security policy")
+    @Severity(SeverityLevel.CRITICAL)
+    @TestCase("TC-SC-08")
+    public void contentSecurityPolicyBlocksInlineScript() {
+        new HomePage(driver()).open();
+        JavascriptExecutor js = (JavascriptExecutor) driver();
+        js.executeScript(
+                "window.__qaCspViolations = 0;"
+                        + "window.__qaInlineScriptRan = false;"
+                        + "document.addEventListener('securitypolicyviolation',"
+                        + " () => window.__qaCspViolations++);"
+                        + "const script = document.createElement('script');"
+                        + "script.textContent = 'window.__qaInlineScriptRan = true';"
+                        + "document.head.appendChild(script);");
+        assertThat(Boolean.TRUE.equals(js.executeScript("return window.__qaInlineScriptRan")))
+                .as("inline code should remain blocked by CSP")
+                .isFalse();
+        assertThat(((Number) js.executeScript("return window.__qaCspViolations")).intValue())
+                .as("blocked inline script should emit a policy violation")
+                .isGreaterThan(0);
     }
 }
