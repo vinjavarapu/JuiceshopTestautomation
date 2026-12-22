@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>io.juiceshop.qa</groupId>
+  <artifactId>juice-shop-automation</artifactId>
+  <version>1.0.0</version>
+  <packaging>pom</packaging>
+  <name>Juice Shop Enterprise Test Automation</name>
+  <description>Enterprise-grade Selenium 4 + TestNG + Allure automation framework (Java 25)</description>
+
+  <modules>
+    <module>framework-core</module>
+    <module>app-pages</module>
+    <module>tests</module>
+  </modules>
+
+  <properties>
+    <maven.compiler.release>25</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+
+    <selenium.version>4.55.0</selenium.version>
+    <testng.version>7.12.0</testng.version>
+    <allure.version>3.2.0</allure.version>
+    <aspectj.version>1.9.27</aspectj.version>
+    <jackson.version>2.23.1</jackson.version>
+    <restassured.version>7.0.0</restassured.version>
+    <assertj.version>3.27.7</assertj.version>
+    <log4j.version>2.26.1</log4j.version>
+    <slf4j.version>2.0.20</slf4j.version>
+    <axe.version>4.8.0</axe.version>
+
+    <!-- Test selection: override with -Dtest.groups=regression, or use a profile (-P full) -->
+    <test.groups>smoke</test.groups>
+    <test.excludedGroups>known-vulnerable,known-gap</test.excludedGroups>
+    <test.parallel>methods</test.parallel>
+    <test.threadCount>2</test.threadCount>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.seleniumhq.selenium</groupId>
+        <artifactId>selenium-java</artifactId>
+        <version>${selenium.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.testng</groupId>
+        <artifactId>testng</artifactId>
+        <version>${testng.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.qameta.allure</groupId>
+        <artifactId>allure-testng</artifactId>
+        <version>${allure.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.fasterxml.jackson.core</groupId>
+        <artifactId>jackson-databind</artifactId>
+        <version>${jackson.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.rest-assured</groupId>
+        <artifactId>rest-assured</artifactId>
+        <version>${restassured.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.assertj</groupId>
+        <artifactId>assertj-core</artifactId>
+        <version>${assertj.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.logging.log4j</groupId>
+        <artifactId>log4j-api</artifactId>
+        <version>${log4j.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.logging.log4j</groupId>
+        <artifactId>log4j-core</artifactId>
+        <version>${log4j.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.logging.log4j</groupId>
+        <artifactId>log4j-slf4j2-impl</artifactId>
+        <version>${log4j.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.slf4j</groupId>
+        <artifactId>slf4j-api</artifactId>
+        <version>${slf4j.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <profiles>
+    <profile>
+      <id>smoke</id>
+      <properties>
+        <test.groups>smoke</test.groups>
+        <test.threadCount>2</test.threadCount>
+      </properties>
+    </profile>
+    <profile>
+      <id>regression</id>
+      <properties>
+        <test.groups>regression</test.groups>
+        <test.threadCount>2</test.threadCount>
+      </properties>
+    </profile>
+    <profile>
+      <id>api</id>
+      <properties>
+        <test.groups>api</test.groups>
+        <test.threadCount>4</test.threadCount>
+      </properties>
+    </profile>
+    <profile>
+      <id>full</id>
+      <properties>
+        <test.groups>smoke,regression,api,hybrid,security,routing,auth,ui,network,responsive,performance</test.groups>
+        <test.threadCount>3</test.threadCount>
+      </properties>
+    </profile>
+    <profile>
+      <id>security-audit</id>
+      <properties>
+        <test.groups>known-vulnerable,known-gap</test.groups>
+        <test.excludedGroups></test.excludedGroups>
+        <test.threadCount>1</test.threadCount>
+      </properties>
+    </profile>
+  </profiles>
+
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-compiler-plugin</artifactId>
+          <version>3.16.0</version>
+          <configuration>
+            <release>${maven.compiler.release}</release>
+            <parameters>true</parameters>
+          </configuration>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <!-- 3.6.0+ moves TestNG onto the JUnit Platform, which registers the Allure
+               listener three times per test. 3.5.x keeps the native TestNG provider. -->
+          <version>3.5.6</version>
+          <configuration>
+            <groups>${test.groups}</groups>
+            <excludedGroups>${test.excludedGroups}</excludedGroups>
+            <parallel>${test.parallel}</parallel>
+            <threadCount>${test.threadCount}</threadCount>
+            <argLine>-javaagent:${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar -Dfile.encoding=UTF-8</argLine>
+            <systemPropertyVariables>
+              <allure.results.directory>${project.build.directory}/allure-results</allure.results.directory>
+            </systemPropertyVariables>
+            <testFailureIgnore>false</testFailureIgnore>
+          </configuration>
+        </plugin>
+        <plugin>
+          <groupId>io.qameta.allure</groupId>
+          <artifactId>allure-maven</artifactId>
+          <version>${allure.version}</version>
+          <configuration>
+            <reportVersion>${allure.version}</reportVersion>
+          </configuration>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+</project>

@@ -1,0 +1,24 @@
+# Build output
+target/
+**/target/
+
+# Reports and artifacts
+allure-results/
+allure-report/
+**/allure-results/
+**/allure-report/
+screenshots/
+*.log
+
+# Allure CLI download cache (allure-maven)
+.allure/
+**/.allure/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+.DS_Store

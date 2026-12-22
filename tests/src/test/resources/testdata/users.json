@@ -1,0 +1,10 @@
+{
+  "admin": {
+    "email": "admin@juice-sh.op",
+    "password": "admin123"
+  },
+  "invalid": {
+    "email": "not-a-customer@juice-sh.op",
+    "password": "wrong-password"
+  }
+}

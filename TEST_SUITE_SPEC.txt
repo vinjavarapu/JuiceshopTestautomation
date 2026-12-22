@@ -1,0 +1,1115 @@
+Comprehensive Web Application Test Suite: http://localhost:3000/#/
+Environment Disclaimer:
+ Because 
+http://localhost:3000/#/
+ is a local development server URL utilizing hash-based Single Page Application (SPA) routing, it is bound to the local loopback interface and cannot be accessed externally. Accordingly, this document provides a comprehensive, ready-to-execute QA test suite covering core hash-routing mechanics, authentication, UI/form validation, API error handling, responsiveness, security, and performance. Brackets (e.g., 
+[App_Route]
+, 
+[Protected_Page]
+, 
+[Primary_Form]
+) denote placeholders where application-specific routes, components, and endpoints should be substituted prior to execution.
+1. Document Overview &amp; Test Metadata
+1.1 Test Environment &amp; Execution Metadata
+Parameter
+Specification
+Target Application URL
+http://localhost:3000/#/
+Architecture Type
+Single Page Application (SPA) with Client-Side Hash Routing (
+window.location.hash
+)
+Test Environment
+Local Development Server (
+localhost:3000
+) / Local Backend API (
+[API_Base_URL]
+)
+Build / Version
+[Build_Version_Tag]
+Lead QA Engineer
+Person
+Target Execution Date
+Date
+1.2 Supported Browser &amp; Viewport Matrix
+Browser / Platform
+Minimum Version
+Operating System
+Viewport Resolutions Tested
+Google Chrome
+Latest Stable (v120+)
+Windows 11 / macOS
+1920x1080
+, 
+1440x900
+, 
+375x667
+ (DevTools)
+Mozilla Firefox
+Latest Stable (v120+)
+Windows 11 / macOS
+1920x1080
+, 
+1440x900
+Apple Safari
+Latest Stable (v17+)
+macOS / iOS Simulator
+1440x900
+, 
+768x1024
+, 
+375x667
+Microsoft Edge
+Latest Stable (v120+)
+Windows 11
+1920x1080
+1.3 Execution Prerequisites
+Local frontend development server is running and actively listening on port 
+3000
+ (
+http://localhost:3000/#/
+).
+Backend API services and local database are running and seeded with baseline test data (
+[Test_User_Account]
+, 
+[Sample_Records]
+).
+Browser Developer Tools (Network, Console, Application/Storage, and Performance tabs) are accessible for payload inspection, network throttling, and storage manipulation.
+Browser cache and cookies are cleared prior to starting each test module unless explicitly stated otherwise.
+1.4 Test Summary Table by Category
+Module #
+Module Name
+Positive
+Negative
+Edge
+Total Cases
+Execution Status
+Module 1
+Initial Load &amp; Hash-Based Routing (
+/#/
+)
+5
+3
+4
+12
+Not Started
+Module 2
+Authentication &amp; Session Management
+3
+3
+3
+9
+Not Started
+Module 3
+Core UI, Layout &amp; Forms
+3
+3
+4
+10
+Not Started
+Module 4
+API Integration &amp; Network Handling
+2
+3
+3
+8
+Not Started
+Module 5
+Responsiveness, Compatibility &amp; Accessibility
+3
+2
+3
+8
+Not Started
+Module 6
+Security Basics
+2
+3
+1
+6
+Not Started
+Module 7
+Performance &amp; Stability
+2
+1
+1
+4
+Not Started
+TOTAL
+All Functional &amp; Non-Functional Modules
+20
+18
+19
+57
+0% Executed
+2. Module 1: Initial Load &amp; Hash-Based Routing (
+/#/
+)
+Test ID
+Category
+Type
+Title
+Preconditions
+Test Steps
+Expected Result
+Priority
+Status
+TC-RT-01
+Routing
+Positive
+Load root URL (
+http://localhost:3000/#/
+)
+Local dev server is running; browser cache is cleared.
+1. Open a new browser tab.2. Enter 
+http://localhost:3000/#/
+ (or 
+http://localhost:3000
+) and press Enter.
+Application loads cleanly with HTTP 200; URL normalizes to 
+http://localhost:3000/#/
+; default landing/home view renders without console errors.
+Critical
+Pending
+TC-RT-02
+Routing
+Positive
+Navigate via internal navigation links
+User is on http://localhost:3000/#/.
+1. Click primary navigation links (e.g., 
+[Nav_Item_1]
+, 
+[Nav_Item_2]
+).2. Observe URL bar and rendered view.
+URL hash updates dynamically (e.g., 
+#/[route-1]
+) without triggering a full-page browser reload; corresponding component renders immediately.
+Critical
+Pending
+TC-RT-03
+Routing
+Positive
+Browser Back/Forward history navigation
+User has navigated sequentially across at least 3 internal hash routes.
+1. Click the browser 
+Back
+ button twice.2. Click the browser 
+Forward
+ button once.
+Browser history stack accurately tracks 
+hashchange
+ / 
+popstate
+ events; UI view and active navigation state synchronize with each history step.
+High
+Pending
+TC-RT-04
+Routing
+Positive
+Direct deep-link access to hash route
+User knows a valid nested route (e.g., http://localhost:3000/#/[valid-nested-route]).
+1. Open a fresh browser tab.2. Paste 
+http://localhost:3000/#/[valid-nested-route]
+ and press Enter.
+SPA router parses the initial hash fragment on bootstrap and renders the exact nested view without bouncing to root 
+#/
+.
+High
+Pending
+TC-RT-05
+Routing
+Positive
+Page refresh on nested hash route
+User is currently viewing http://localhost:3000/#/[valid-nested-route].
+1. Press 
+F5
+ or click the browser 
+Reload
+ button.
+Page reloads and stays on 
+#/[valid-nested-route]
+; view state and required route parameters persist without 404 server errors.
+High
+Pending
+TC-RT-06
+Routing
+Negative
+Invalid / non-existent hash route (404 handling)
+Application is running on localhost:3000.
+1. Navigate to 
+http://localhost:3000/#/non-existent-route-xyz
+.
+Application catches the unmatched route and displays a custom user-friendly 
+404 Not Found
+ view with a working link back to 
+#/
+.
+Medium
+Pending
+TC-RT-07
+Routing
+Negative
+Unauthorized direct access to protected route
+User is logged out (no active session token).
+1. Enter 
+http://localhost:3000/#/[protected-dashboard-route]
+ directly into the address bar.
+Route guard intercepts navigation, blocks access to protected content, and redirects user to 
+#/[login-route]
+ (preserving return URL if supported).
+Critical
+Pending
+TC-RT-08
+Routing
+Negative
+Malformed hash fragments &amp; path traversal strings
+Application is loaded at http://localhost:3000/#/.
+1. Navigate to 
+http://localhost:3000/#/../../etc/passwd
+.2. Navigate to 
+http://localhost:3000/#/%ZZ%invalid
+.
+Router safely sanitizes or rejects malformed fragments without throwing uncaught 
+URIError
+ exceptions or exposing file system paths.
+High
+Pending
+TC-RT-09
+Routing
+Edge
+Trailing slashes &amp; case sensitivity
+Valid route #/[sample-route] exists.
+1. Navigate to 
+http://localhost:3000/#/[sample-route]/
+ (trailing slash).2. Navigate to 
+http://localhost:3000/#/[SAMPLE-ROUTE]
+ (uppercase).
+Router resolves consistently according to app rules (either normalizes to canonical lowercase/non-trailing route or cleanly renders 404 without infinite redirect loops).
+Low
+Pending
+TC-RT-10
+Routing
+Edge
+Multiple consecutive hashes (
+#/#/page
+)
+Application is loaded at http://localhost:3000/#/.
+1. Enter 
+http://localhost:3000/#/#/[sample-route]
+ in the URL bar and press Enter.
+Router parses 
+window.location.hash
+ gracefully without entering an infinite redirect loop or crashing the UI thread.
+Low
+Pending
+TC-RT-11
+Routing
+Edge
+Very long query string after hash
+Application is loaded at http://localhost:3000/#/.
+1. Append a 2,000+ character query string after the hash (e.g., 
+#/[sample-route]?filter=aaa...
+).
+Application handles long URL parameters gracefully without UI layout breakage or unhandled JS exceptions.
+Low
+Pending
+TC-RT-12
+Routing
+Edge
+Rapid Back/Forward clicking
+User has 5+ routes in browser session history.
+1. Rapidly click the browser Back and Forward buttons 10 times within 2 seconds.
+Final rendered view matches the final URL in the address bar; no stale async data overwrites the current view.
+Medium
+Pending
+3. Module 2: Authentication &amp; Session Management
+Test ID
+Category
+Type
+Title
+Preconditions
+Test Steps
+Expected Result
+Priority
+Status
+TC-AU-01
+Auth
+Positive
+Valid user login
+User is on #/[login-route]; valid test credentials exist ([Valid_User], [Valid_Pass]).
+1. Enter valid username/email and password.2. Click 
+Sign In / Login
+.
+Authentication API returns 
+200 OK
+; auth token is stored securely; user is redirected to 
+#/[dashboard-route]
+.
+Critical
+Pending
+TC-AU-02
+Auth
+Positive
+Logout clears session &amp; redirects
+User is authenticated and viewing #/[dashboard-route].
+1. Click the 
+Logout / Sign Out
+ button.2. Click browser 
+Back
+ button after logout.
+Session state is cleared; user is redirected to 
+#/[login-route]
+; pressing Back does not allow viewing cached protected pages.
+Critical
+Pending
+TC-AU-03
+Auth
+Positive
+Session persistence across page reload
+User has logged in successfully.
+1. Refresh the browser page (
+F5
+).2. Close and reopen the tab to 
+http://localhost:3000/#/
+ (if persistent storage is used).
+Authenticated session remains active; user is not forced to log in again unless session-only storage is intended.
+High
+Pending
+TC-AU-04
+Auth
+Negative
+Invalid credentials login attempt
+User is on #/[login-route].
+1. Enter valid username and incorrect password.2. Submit form.3. Enter non-existent username and random password and submit.
+Login fails with generic, non-enumerating error message (e.g., 
+&quot;Invalid email or password&quot;
+); password field is cleared or focused.
+High
+Pending
+TC-AU-05
+Auth
+Negative
+Empty username/password submission
+User is on #/[login-route].
+1. Leave both fields blank and click 
+Login
+.2. Fill only username, leave password blank, and click 
+Login
+.
+Client-side validation prevents API submission and highlights required fields with clear validation messages.
+Medium
+Pending
+TC-AU-06
+Auth
+Negative
+Expired or tampered auth token handling
+User is logged in; DevTools Application tab is open.
+1. Locate auth token in 
+localStorage
+ / 
+sessionStorage
+ / Cookies.2. Modify a character in the JWT/token string.3. Trigger an API action or refresh the page.
+Backend rejects tampered token (
+401 Unauthorized
+); frontend intercepts the 401, clears invalid storage, and redirects to 
+#/[login-route]
+.
+Critical
+Pending
+TC-AU-07
+Auth
+Edge
+Multiple tabs logout synchronization
+User is logged in across two open tabs (Tab A and Tab B) at http://localhost:3000/#/.
+1. Click 
+Logout
+ in 
+Tab A
+.2. Switch to 
+Tab B
+ and attempt to navigate or refresh.
+Tab B
+ detects storage/session invalidation (via 
+storage
+ event listener or next API call) and redirects to login rather than operating in a half-logged-in state.
+Medium
+Pending
+TC-AU-08
+Auth
+Edge
+Leading/trailing whitespace in username/email
+User is on #/[login-route].
+1. Enter 
+&quot;  [Valid_User]  &quot;
+ with leading/trailing spaces and valid password.2. Click 
+Login
+.
+Input is automatically trimmed prior to validation/submission, allowing successful login (or clearly rejected if strict policy applies).
+Low
+Pending
+TC-AU-09
+Auth
+Edge
+Browser autofill &amp; copy-paste in password field
+Saved credentials exist in browser password manager.
+1. Select autofilled credentials and click 
+Login
+.2. Copy a password to clipboard and paste (
+Ctrl+V
+ / 
+Cmd+V
+) into password input.
+Autofilled values trigger framework 
+onChange
+ state updates properly; pasting into password field is permitted.
+Medium
+Pending
+4. Module 3: Core UI, Layout &amp; Forms
+Test ID
+Category
+Type
+Title
+Preconditions
+Test Steps
+Expected Result
+Priority
+Status
+TC-UI-01
+UI/Layout
+Positive
+Core UI components render without overlap
+User is on http://localhost:3000/#/ and primary feature routes.
+1. Inspect headers, sidebars, cards, buttons, modals, and footers.2. Verify text alignment, icons, and z-index layering (dropdowns/tooltips).
+All UI elements align to the grid; no text truncation, overlapping elements, or clipped dropdown menus occur.
+High
+Pending
+TC-UI-02
+Forms
+Positive
+Valid form submission &amp; success feedback
+User is on #/[primary-form-route].
+1. Populate all required and optional fields with valid test data.2. Click 
+Submit / Save
+.
+Form submits cleanly; success toast/banner appears; newly created/updated record reflects immediately in UI list/detail view.
+Critical
+Pending
+TC-UI-03
+UI/Search
+Positive
+Search and filter return accurate matching items
+Dataset with multiple distinct records is loaded on #/[list-route].
+1. Enter an existing keyword in the search input.2. Apply a category/status filter.3. Clear search and filters.
+List updates dynamically to show only matching items; clearing filters restores the full dataset accurately.
+High
+Pending
+TC-UI-04
+Forms
+Negative
+Validation on missing required fields
+User is on #/[primary-form-route].
+1. Leave mandatory fields empty.2. Click 
+Submit
+.3. Fill one field and blur (
+Tab
+ out).
+Submission is blocked; inline error messages identify each missing required field; focus moves to the first invalid input.
+High
+Pending
+TC-UI-05
+Forms
+Negative
+Invalid data format validation
+User is on #/[primary-form-route].
+1. Enter invalid formats: email (
+user@domain
+), phone (
+abc-123
+), invalid date (
+99/99/9999
+), negative number (
+-50
+).2. Attempt submission.
+Field-level validators catch format violations and display specific corrective instructions without sending bad payloads to the API.
+High
+Pending
+TC-UI-06
+Forms
+Negative
+Duplicate record submission handling
+Record with unique identifier [Unique_Key] already exists.
+1. Fill 
+#/[primary-form-route]
+ using the exact same 
+[Unique_Key]
+.2. Click 
+Submit
+.
+Application handles conflict gracefully (
+409 Conflict
+ or validation error) and displays a clear duplicate-entry message without crashing.
+Medium
+Pending
+TC-UI-07
+Forms
+Edge
+Boundary values (
+0
+, min length, max length)
+Input fields have defined length/numeric constraints (e.g., min=1, max=255).
+1. Test 
+0
+, 
+min - 1
+, 
+min
+, 
+max
+, and 
+max + 1
+ characters/values across numeric and text inputs.
+Inputs enforce 
+maxlength
+/min constraints accurately; boundary values (
+min
+ and 
+max
+) are accepted while out-of-bounds values are rejected.
+Medium
+Pending
+TC-UI-08
+Forms
+Edge
+Special characters, Unicode &amp; emojis in inputs
+User is on #/[primary-form-route].
+1. Enter strings containing accents (
+José
+), CJK characters (
+日本語
+), symbols (
+&amp; &lt; &gt; &quot; ' / \
+), and emojis (
+🚀✅
+).2. Submit and reload view.
+Characters are UTF-8 encoded, saved, and rendered back identically without corruption (
+mojibake
+) or HTML entity breakage.
+Medium
+Pending
+TC-UI-09
+Forms
+Edge
+Double-click / rapid form submission (idempotency)
+User has filled valid data on #/[primary-form-route].
+1. Rapidly click the 
+Submit
+ button 5 times in &lt;1 second.
+Submit button enters a disabled/loading state on the first click; only 
+one
+ API request is dispatched and no duplicate records are created.
+High
+Pending
+TC-UI-10
+UI/State
+Edge
+Empty state display when no data exists
+Search filter yields zero results or database table is empty.
+1. Search for 
+&quot;zzzz_no_match_9999&quot;
+ in search bar.2. View a section with zero records.
+A clean, intentional 
+Empty State
+ illustration/message (e.g., 
+&quot;No items found&quot;
+) and reset action are shown instead of a blank screen or broken table.
+Medium
+Pending
+5. Module 4: API Integration &amp; Network Handling
+Test ID
+Category
+Type
+Title
+Preconditions
+Test Steps
+Expected Result
+Priority
+Status
+TC-AP-01
+API
+Positive
+Successful 
+200
+/
+201
+ API response updates UI
+DevTools Network tab is open.
+1. Perform a GET fetch and a POST/PUT mutation.2. Inspect response status and UI state.
+API returns 
+200 OK
+ / 
+201 Created
+; UI state synchronizes with the response payload without requiring a manual page refresh.
+Critical
+Pending
+TC-AP-02
+API
+Positive
+Loading indicators display during pending requests
+Network throttling set to 
+Slow 3G
+ in DevTools.
+1. Trigger a data fetch or form submission.2. Observe UI while request is 
+Pending
+.
+Skeleton loaders, spinners, or button loading states appear immediately and disappear cleanly once the promise settles.
+Medium
+Pending
+TC-AP-03
+API
+Negative
+HTTP 
+400
+/
+401
+/
+403
+/
+404
+/
+500
+ error handling
+DevTools Request Blocking / Overrides or mock server configured to return error codes.
+1. Simulate 
+400 Bad Request
+, 
+403 Forbidden
+, 
+404 Not Found
+, and 
+500 Internal Server Error
+ on API endpoints.
+Application catches HTTP error statuses gracefully; displays human-readable error alerts/toasts without exposing raw stack traces or crashing to a white screen.
+High
+Pending
+TC-AP-04
+Network
+Negative
+Network offline / backend server stopped
+Application is loaded in browser; DevTools Network tab is open.
+1. Set DevTools Network preset to 
+Offline
+ (or stop local backend API process).2. Attempt to fetch data or submit a form.
+Application detects network failure (
+Failed to fetch
+) and notifies the user (
+&quot;Unable to connect to server. Check your connection.&quot;
+).
+High
+Pending
+TC-AP-05
+Network
+Negative
+Request timeout handling
+Backend endpoint delayed beyond client timeout threshold (or throttled to extreme latency).
+1. Trigger an API call that stalls indefinitely.2. Wait for client timeout window to elapse.
+Request aborts cleanly via 
+AbortController
+ / HTTP client timeout; spinner stops and a retry prompt is presented to the user.
+Medium
+Pending
+TC-AP-06
+Network
+Edge
+Slow 3G / throttled network behavior
+DevTools Network set to 
+Slow 3G
+.
+1. Hard reload 
+http://localhost:3000/#/
+ and navigate between two data-heavy views.
+Bundle chunks and API calls complete without timing out prematurely; progressive rendering keeps UI responsive.
+Low
+Pending
+TC-AP-07
+API
+Edge
+Large payload &amp; pagination boundary handling
+Dataset contains 100+ items or multiple pages.
+1. Navigate to first page, middle page, and last page.2. Attempt to navigate past the last page.
+Pagination controls accurately disable Next on the final page; large lists render smoothly without freezing the main thread.
+Medium
+Pending
+TC-AP-08
+API
+Edge
+Race condition from rapid filter/tab switches
+Network throttled to 
+Slow 3G
+; two tabs/filters fetch from the same endpoint with different params.
+1. Click 
+Tab A
+ (slow response).2. Immediately click 
+Tab B
+ (fast response).3. Wait for 
+Tab A
+'s delayed response to arrive.
+In-flight request cancellation or request-ID tracking ensures 
+Tab A
+'s late response does 
+not
+ overwrite 
+Tab B
+'s active view.
+High
+Pending
+6. Module 5: Responsiveness, Compatibility &amp; Accessibility
+Test ID
+Category
+Type
+Title
+Preconditions
+Test Steps
+Expected Result
+Priority
+Status
+TC-RS-01
+Responsive
+Positive
+Multi-viewport layout verification
+DevTools Device Toolbar is enabled.
+1. Test key routes at Desktop (
+1920x1080
+, 
+1440x900
+), Tablet (
+768x1024
+), and Mobile (
+375x667
+).
+Layouts adapt fluidly via CSS breakpoints; mobile navigation collapses into a functional drawer/menu; no unintended horizontal scrollbar appears.
+High
+Pending
+TC-RS-02
+Accessibility
+Positive
+Keyboard-only navigation (
+Tab
+, 
+Enter
+, 
+Esc
+)
+Mouse/trackpad is not used.
+1. Press 
+Tab
+ and 
+Shift+Tab
+ to traverse interactive controls.2. Activate buttons/links with 
+Enter
+/
+Space
+.3. Open a modal/dropdown and press 
+Esc
+.
+Logical tab order is maintained; visible focus rings (
+:focus-visible
+) appear on all interactive elements; 
+Esc
+ closes modals and returns focus cleanly.
+High
+Pending
+TC-RS-03
+Compatibility
+Positive
+Cross-browser functional &amp; visual parity
+Chrome, Firefox, Safari, and Edge installed.
+1. Open 
+http://localhost:3000/#/
+ in each browser.2. Execute core routing, login, and form submission flows.
+Consistent layout, font rendering, flexbox/grid alignment, and JS behavior across all supported browser engines.
+High
+Pending
+TC-RS-04
+Accessibility
+Negative
+Broken images, missing 
+alt
+ text &amp; dead assets
+DevTools Console &amp; Elements inspector open.
+1. Inspect 
+&lt;img&gt;
+ and 
+&lt;svg&gt;
+ elements across views.2. Check Network tab for 
+404
+ on fonts, CSS, icons, or images.
+Informative images include descriptive 
+alt
+ attributes; decorative icons use 
+aria-hidden=&quot;true&quot;
+; zero broken asset links (
+404
+) exist.
+Medium
+Pending
+TC-RS-05
+Stability
+Negative
+Console errors or uncaught JS exceptions
+DevTools Console open with 
+Errors
+ and 
+Warnings
+ enabled.
+1. Walk through all primary routes and user interactions.
+Zero uncaught JavaScript errors, unhandled promise rejections, or React/Vue/Angular runtime error boundaries triggered.
+High
+Pending
+TC-RS-06
+Responsive
+Edge
+Browser zoom at 
+200%
+ and 
+50%
+Desktop viewport (
+1440x900
+).
+1. Set browser zoom to 
+200%
+ (
+Ctrl/Cmd + +
+).2. Set browser zoom to 
+50%
+ (
+Ctrl/Cmd + -
+).
+At 
+200%
+, text reflows without clipping or overlapping controls (WCAG 1.4.10); at 
+50%
+, layout containers remain centered and intact.
+Medium
+Pending
+TC-RS-07
+Responsive
+Edge
+Device orientation change (Portrait to Landscape)
+DevTools mobile/tablet emulator (
+375x667
+ / 
+768x1024
+).
+1. Toggle orientation from Portrait to Landscape while a modal or menu is open.
+Viewport recalculates dimensions dynamically; modals remain centered and scrollable within the shorter viewport height.
+Low
+Pending
+TC-RS-08
+Accessibility
+Edge
+Dark mode / OS High-Contrast mode
+OS or app theme toggle available.
+1. Switch to Dark Mode (if supported) and OS High-Contrast / Forced Colors mode.2. Inspect text, borders, and form inputs.
+Text maintains &gt;= 4.5:1 contrast ratio against backgrounds; form input boundaries and focus indicators remain clearly visible.
+Low
+Pending
+7. Module 6: Security Basics
+Test ID
+Category
+Type
+Title
+Preconditions
+Test Steps
+Expected Result
+Priority
+Status
+TC-SC-01
+Security
+Positive
+Sensitive data masked in UI &amp; absent from URL hash
+User is on login, profile, or payment views.
+1. Type into password/secret fields.2. Inspect URL bar and browser history after submitting forms.
+Password fields use 
+type=&quot;password&quot;
+ (masked); sensitive credentials, tokens, or PII are never appended to 
+window.location.hash
+ or query strings.
+Critical
+Pending
+TC-SC-02
+Security
+Positive
+Complete storage cleanup on logout
+DevTools Application tab open (
+Local Storage
+, 
+Session Storage
+, 
+Cookies
+).
+1. Log in and inspect stored session keys.2. Click 
+Logout
+ and re-inspect all storage buckets.
+All authentication tokens, session identifiers, and cached sensitive user profile objects are completely purged upon logout.
+Critical
+Pending
+TC-SC-03
+Security
+Negative
+Reflected/DOM XSS payload in URL hash &amp; inputs
+Application is running at 
+http://localhost:3000/#/
+.
+1. Navigate to 
+http://localhost:3000/#/&lt;script&gt;alert(1)&lt;/script&gt;
+ and 
+#/&quot;&gt;&lt;img src=x onerror=alert(1)&gt;
+.2. Submit 
+&lt;script&gt;alert('XSS')&lt;/script&gt;
+ into text form inputs.
+Payloads are HTML-escaped and rendered as inert plain text; no JavaScript executes in the browser context.
+Critical
+Pending
+TC-SC-04
+Security
+Negative
+SQL / NoSQL injection strings in search &amp; inputs
+User is on login or search view.
+1. Enter 
+' OR '1'='1
+, 
+&quot;; DROP TABLE users;--
+, and 
+{&quot;$ne&quot;: null}
+ into search and login fields.2. Submit.
+Inputs are parameterized/sanitized; application treats strings literally without returning unauthorized records or throwing database syntax errors.
+High
+Pending
+TC-SC-05
+Security
+Negative
+Open redirect via URL query parameters
+Application supports redirect parameters (e.g., 
+?redirect=
+ or 
+?next=
+).
+1. Navigate to 
+http://localhost:3000/#/[login-route]?redirect=https://evil.example.com
+ and complete login.
+Application validates redirect targets against an allowlist of internal relative routes and ignores or blocks external domains.
+High
+Pending
+TC-SC-06
+Security
+Edge
+Privilege escalation via manual storage tampering
+User is logged in with a standard non-admin role.
+1. Open DevTools Application tab.2. Edit role/permission flags in 
+localStorage
+ (e.g., 
+&quot;role&quot;: &quot;admin&quot;
+) and refresh.3. Attempt an admin-only API action.
+Even if client UI elements unlock visually, backend API enforces server-side RBAC and rejects unauthorized actions with 
+403 Forbidden
+.
+Critical
+Pending
+8. Module 7: Performance &amp; Stability
+Test ID
+Category
+Type
+Title
+Preconditions
+Test Steps
+Expected Result
+Priority
+Status
+TC-PF-01
+Performance
+Positive
+Initial load time &amp; Core Web Vitals baseline
+Incognito window; DevTools Lighthouse / Performance tab open.
+1. Run Lighthouse audit on 
+http://localhost:3000/#/
+ (production build if available).2. Record FCP, LCP, TBT, and CLS metrics.
+First Contentful Paint (FCP) &lt; 1.8s, Largest Contentful Paint (LCP) &lt; 2.5s, Cumulative Layout Shift (CLS) &lt; 0.1 (adjusted for local dev overhead).
+Medium
+Pending
+TC-PF-02
+Performance
+Positive
+Smooth scrolling &amp; UI animations (60 FPS)
+Page with long lists, modals, or drawer transitions.
+1. Scroll rapidly through long lists and trigger CSS transitions while recording Performance FPS meter.
+Animations and scrolling maintain smooth ~60 FPS without noticeable frame drops or layout thrashing.
+Low
+Pending
+TC-PF-03
+Stability
+Negative
+Memory leak check over repeated route transitions
+DevTools Memory tab open (Heap Snapshot).
+1. Take baseline Heap Snapshot.2. Navigate back and forth between 3 complex routes 25 times.3. Force Garbage Collection and take a second Heap Snapshot.
+JS Heap size stabilizes after GC; detached DOM nodes and uncleaned event listeners/intervals do not grow unboundedly.
+Medium
+Pending
+TC-PF-04
+Stability
+Edge
+Concurrent multi-tab usage on 
+localhost:3000
+Application is running locally.
+1. Open 
+http://localhost:3000/#/
+ across 5 simultaneous browser tabs.2. Perform CRUD operations in Tab 1 and refresh Tab 2.
+All tabs remain responsive without 
+IndexedDB
+/
+localStorage
+ lock deadlocks or excessive CPU/memory spikes.
+Low
+Pending
+9. Defect Log Template
+Use the following standardized table to record any failures identified during execution of http://localhost:3000/#/.
+Bug ID
+Test ID
+Severity
+Summary
+Steps to Reproduce
+Expected vs. Actual Result
+Status
+BUG-001
+TC-XX-00
+Critical / High / Medium / Low
+[Concise description of defect]
+1. Navigate to http://localhost:3000/#/...2. Perform action...
+Expected: ...Actual: ...
+Open
+BUG-002
+BUG-003
+10. Test Execution Sign-Off Checklist
+Before approving the build at http://localhost:3000/#/ for staging or production promotion, verify all exit criteria below:
+100% Execution of Critical &amp; High Priority Cases: All Critical and High test cases across Modules 1–7 have been executed.
+Zero Open Critical/Blocker Defects: No unresolved Critical or High severity defects remain in the Defect Log.
+Hash Routing &amp; Deep-Linking Verified: Root load (/#/), direct deep-links, browser history navigation, and page refreshes work without 404 errors.
+Console &amp; Network Cleanliness: Zero uncaught JavaScript exceptions or unhandled 500 API errors observed during end-to-end smoke walkthroughs.
+Responsive &amp; Keyboard Accessibility Checked: Core workflows pass across Desktop and Mobile viewports and support full keyboard navigation.
+Security &amp; Session Hygiene Confirmed: XSS inputs are sanitized and logout completely purges browser storage/session tokens.
+Final Approval Sign-Off
+Role
+Name
+Signature / Approval
+Date
+QA Engineer / Test Lead
+Person
+Pending Review
+Date
+Frontend Engineering Lead
+Person
+Pending Review
+Date
+Product Owner
+Person
+Pending Review
+Date
